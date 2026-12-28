@@ -12,3 +12,7 @@ targets:
   dev:
     default: true
     mode: development
+  
+  prod:
+    mode: production
+    host: https://adb-7405608924183594.14.azuredatabricks.net
