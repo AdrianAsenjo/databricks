@@ -1,0 +1,12 @@
+resources:
+  jobs:
+    ibex_job:
+      name: "[${bundle.target}] ibex CSV load"
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: load_ibex_csv
+          notebook_task:
+            notebook_path: ../src/ibex.py
+            base_parameters:
+              source_path: ""
+              delimiter: ","
