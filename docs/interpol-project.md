@@ -23,7 +23,7 @@ GitHub Actions (daily cron) ──▶ ADLS Gen2 bronze ──▶ Databricks Auto
   `src/interpol/extract_interpol.py` daily.
 - **Code in Git, data in Azure**: JSON snapshots go to the storage account
   (`esibex`, resource group `EN-JA`), container `interpol`, path
-  `bronze/dt=YYYY-MM-DD/avisos.json` — not to the repo.
+  `bronze/dt=YYYY-MM-DD/notices.json` — not to the repo.
 - **Upload via federated OIDC** GitHub → Azure, no stored keys. Configure
   repo variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
   `AZURE_SUBSCRIPTION_ID`, `AZURE_STORAGE_ACCOUNT=esibex` and optionally
