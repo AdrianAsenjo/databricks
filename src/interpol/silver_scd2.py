@@ -15,6 +15,10 @@ dbutils.widgets.text("silver_table", "market_es.interpol.dim_interpol")
 dbutils.widgets.text("checkpoint_path", "/Volumes/market_es/interpol/checkpoints")
 
 bronze_path = dbutils.widgets.get("bronze_path")
+
+# One-time objects, created here so the job is self-contained.
+spark.sql("CREATE SCHEMA IF NOT EXISTS market_es.interpol")
+spark.sql("CREATE VOLUME IF NOT EXISTS market_es.interpol.checkpoints")
 silver_table = dbutils.widgets.get("silver_table")
 checkpoint_path = dbutils.widgets.get("checkpoint_path")
 
