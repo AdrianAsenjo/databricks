@@ -5,7 +5,7 @@ name: Ingest Interpol Red Notices (ES)
 
 on:
   schedule:
-    - cron: "15 6 * * *" # daily 06:15 UTC
+    - cron: "0 7 * * *" # daily 08:00 Europe/Madrid (winter)
   workflow_dispatch:
 
 permissions:
