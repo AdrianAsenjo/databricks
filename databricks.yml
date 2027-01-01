@@ -12,6 +12,9 @@ targets:
   dev:
     default: true
     mode: development
+    presets:
+      name_prefix: ""
+      trigger_pause_status: UNPAUSED
   
   prod:
     mode: production
