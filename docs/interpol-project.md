@@ -22,12 +22,12 @@ GitHub Actions (daily cron) ──▶ ADLS Gen2 bronze ──▶ Databricks Auto
   `.github/workflows/ingest-interpol.yml` runs
   `src/interpol/extract_interpol.py` daily.
 - **Code in Git, data in Azure**: JSON snapshots go to the storage account
-  (`esibex`, resource group `EN-JA`), container `interpol`, path
+  (`truecrimen` (ADLS Gen2, hierarchical namespace enabled), resource group `EN-JA`), container `interpol`, path
   `bronze/dt=YYYY-MM-DD/notices.json` — not to the repo.
 - **Upload via federated OIDC** GitHub → Azure, no stored keys. Configure
   repo variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
-  `AZURE_SUBSCRIPTION_ID`, `AZURE_STORAGE_ACCOUNT=esibex` and optionally
-  `AZURE_BRONZE_CONTAINER` (default `interpol`, already exists in esibex).
+  `AZURE_SUBSCRIPTION_ID`, `AZURE_STORAGE_ACCOUNT=truecrimen` and optionally
+  `AZURE_BRONZE_CONTAINER` (default `interpol`, already exists in truecrimen).
   Without them, the snapshot stays as a workflow artifact.
 - **Extractor**: filters `arrestWarrantCountryId=ES` (Spanish warrants) and
   `nationality=ES` (Spaniards wanted by other countries), paging in a loop
