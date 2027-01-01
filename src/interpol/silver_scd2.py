@@ -8,9 +8,9 @@
 # MAGIC la hace la comparación de `row_hash` en el MERGE.
 
 # COMMAND ----------
-dbutils.widgets.text("bronze_path", "abfss://bronze@<storage>.dfs.core.windows.net/interpol")
+dbutils.widgets.text("bronze_path", "abfss://bronze@esibex.dfs.core.windows.net/interpol")
 dbutils.widgets.text("silver_table", "main.interpol.red_notices_scd2")
-dbutils.widgets.text("checkpoint_path", "abfss://bronze@<storage>.dfs.core.windows.net/_checkpoints/interpol")
+dbutils.widgets.text("checkpoint_path", "abfss://bronze@esibex.dfs.core.windows.net/_checkpoints/interpol")
 
 bronze_path = dbutils.widgets.get("bronze_path")
 silver_table = dbutils.widgets.get("silver_table")
