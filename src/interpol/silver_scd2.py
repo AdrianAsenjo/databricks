@@ -42,11 +42,23 @@ from pyspark.sql import functions as F
 
 # COMMAND ----------
 # Staging = latest picture (full snapshot of the most recent day).
+# Autoloader lands nested JSON as STRING, so parse notices explicitly.
+notices_schema = (
+    "ARRAY<STRUCT<entity_id:STRING, forename:STRING, name:STRING, "
+    "date_of_birth:STRING, nationalities:ARRAY<STRING>, sex_id:STRING, "
+    "detail:STRUCT<place_of_birth:STRING, country_of_birth_id:STRING, "
+    "sex_id:STRING, arrest_warrants:ARRAY<STRUCT<charge:STRING, "
+    "issuing_country_id:STRING>>>, "
+    "_links:STRUCT<thumbnail:STRUCT<href:STRING>>>>"
+)
 staging = (
     spark.table("market_es.interpol.bronze_interpol_raw")
     .orderBy(F.col("snapshot_date").desc())
     .limit(1)
-    .select(F.explode("notices").alias("n"), "snapshot_date")
+    .select(
+        F.explode(F.from_json(F.col("notices"), notices_schema)).alias("n"),
+        "snapshot_date",
+    )
     .select(
         F.col("n.entity_id").alias("entity_id"),
         F.split(F.col("n.entity_id"), "/")[0].cast("int").alias("notice_year"),
