@@ -88,8 +88,7 @@ spark.sql(
         nationalities ARRAY<STRING>, sex_id STRING,
         charges ARRAY<STRING>, issuing_countries ARRAY<STRING>,
         thumbnail_url STRING, row_hash STRING,
-        valid_from DATE, valid_to DATE, is_current BOOLEAN,
-        closure_reason STRING
+        valid_from DATE, valid_to DATE, is_current BOOLEAN
     ) USING DELTA
     """
 )
@@ -102,10 +101,10 @@ spark.sql(
     ON s.entity_id = t.entity_id AND s.is_current
     WHEN MATCHED AND s.row_hash <> t.row_hash THEN
       UPDATE SET s.valid_to = DATE '{snapshot_date}' - INTERVAL 1 DAY,
-                 s.is_current = false, s.closure_reason = 'actualizado'
+                 s.is_current = false
     WHEN NOT MATCHED BY SOURCE AND s.is_current THEN
       UPDATE SET s.valid_to = DATE '{snapshot_date}' - INTERVAL 1 DAY,
-                 s.is_current = false, s.closure_reason = 'desaparecido'
+                 s.is_current = false
     """
 )
 
@@ -121,7 +120,7 @@ spark.sql(
                 THEN MAKE_DATE(t.notice_year, 1, 1)
                 ELSE DATE '{snapshot_date}' END AS valid_from,
            DATE '9999-12-31' AS valid_to,
-           true AS is_current, NULL AS closure_reason
+           true AS is_current
     FROM staging_hoy t
     LEFT JOIN {silver_table} s
       ON s.entity_id = t.entity_id AND s.is_current
