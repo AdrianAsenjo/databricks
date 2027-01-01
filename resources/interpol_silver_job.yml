@@ -4,9 +4,17 @@ resources:
 
     interpol_silver_job:
 
-      name: "[${bundle.target}] interpol silver scd2"
+      name: "interpol silver scd2"
 
       max_concurrent_runs: 1
+
+      schedule:
+
+        quartz_cron_expression: "0 30 8 * * ?"
+
+        timezone_id: "Europe/Madrid"
+
+        pause_status: UNPAUSED
 
       tasks:
 
