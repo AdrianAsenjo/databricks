@@ -11,8 +11,8 @@
 
 # COMMAND ----------
 dbutils.widgets.text("bronze_path", "abfss://interpol@esibex.dfs.core.windows.net/bronze")
-dbutils.widgets.text("silver_table", "main.interpol.dim_interpol")
-dbutils.widgets.text("checkpoint_path", "/Volumes/main/interpol/checkpoints")
+dbutils.widgets.text("silver_table", "market_es.interpol.dim_interpol")
+dbutils.widgets.text("checkpoint_path", "/Volumes/market_es/interpol/checkpoints")
 
 bronze_path = dbutils.widgets.get("bronze_path")
 silver_table = dbutils.widgets.get("silver_table")
@@ -32,13 +32,13 @@ from pyspark.sql import functions as F
     .writeStream.format("delta")
     .option("checkpointLocation", f"{checkpoint_path}/bronze_raw")
     .trigger(availableNow=True)
-    .toTable("main.interpol.bronze_interpol_raw")
+    .toTable("market_es.interpol.bronze_interpol_raw")
 )
 
 # COMMAND ----------
 # Staging = latest picture (full snapshot of the most recent day).
 staging = (
-    spark.table("main.interpol.bronze_interpol_raw")
+    spark.table("market_es.interpol.bronze_interpol_raw")
     .orderBy(F.col("snapshot_date").desc())
     .limit(1)
     .select(F.explode("notices").alias("n"), "snapshot_date")
