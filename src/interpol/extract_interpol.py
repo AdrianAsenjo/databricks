@@ -9,7 +9,7 @@ Sin credenciales, deja el snapshot como fichero local (artifact del workflow).
 
 Variables de entorno:
   AZURE_STORAGE_ACCOUNT  cuenta de storage (ADLS Gen2)
-  AZURE_BRONZE_CONTAINER contenedor bronze (defecto: bronze)
+  AZURE_BRONZE_CONTAINER contenedor (defecto: interpol)
   INTERPOL_OUTPUT_DIR    carpeta local de salida (defecto: out)
 """
 
@@ -112,8 +112,8 @@ def main() -> int:
     from azure.identity import DefaultAzureCredential
     from azure.storage.blob import BlobServiceClient
 
-    container = os.environ.get("AZURE_BRONZE_CONTAINER", "bronze")
-    blob_path = f"interpol/dt={today}/avisos.json"
+    container = os.environ.get("AZURE_BRONZE_CONTAINER", "interpol")
+    blob_path = f"bronze/dt={today}/avisos.json"
     client = BlobServiceClient(
         account_url=f"https://{account}.blob.core.windows.net",
         credential=DefaultAzureCredential(),
