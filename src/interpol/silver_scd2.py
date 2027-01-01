@@ -10,7 +10,7 @@
 # MAGIC (Interpol only publishes the year); `notice_year` keeps that year.
 
 # COMMAND ----------
-dbutils.widgets.text("bronze_path", "abfss://interpol@esibex.dfs.core.windows.net/bronze")
+dbutils.widgets.text("bronze_path", "abfss://interpol@truecrimen.dfs.core.windows.net/bronze")
 dbutils.widgets.text("silver_table", "market_es.interpol.dim_interpol")
 dbutils.widgets.text("checkpoint_path", "/Volumes/market_es/interpol/checkpoints")
 
