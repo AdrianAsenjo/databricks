@@ -22,12 +22,12 @@ GitHub Actions (cron diario) ──▶ ADLS Gen2 bronze ──▶ Databricks Aut
   `.github/workflows/ingest-interpol.yml` ejecuta
   `src/interpol/extract_interpol.py` a diario.
 - **Código en Git, datos en Azure**: los JSON van al storage account en
-  `bronze/interpol/dt=YYYY-MM-DD/avisos.json`, no al repo. Storage account
+  `bronze/dt=YYYY-MM-DD/avisos.json` dentro del contenedor `interpol`, no al repo. Storage account
   del proyecto: `esibex` (resource group `EN-JA`).
 - **Subida con OIDC federado** GitHub → Azure, sin claves guardadas.
   Configurar en el repo las variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
   `AZURE_SUBSCRIPTION_ID`, `AZURE_STORAGE_ACCOUNT` y opcionalmente
-  `AZURE_BRONZE_CONTAINER` (defecto `bronze`). Sin ellas, el snapshot queda
+  `AZURE_BRONZE_CONTAINER` (defecto `interpol`, ya existe en esibex). Sin ellas, el snapshot queda
   como artifact del workflow.
 - **Extractor**: filtros `arrestWarrantCountryId=ES` (órdenes españolas) y
   `nationality=ES` (españoles buscados por otros países), paginación en bucle
@@ -37,8 +37,10 @@ GitHub Actions (cron diario) ──▶ ADLS Gen2 bronze ──▶ Databricks Aut
 - **Silver SCD2** (`src/interpol/silver_scd2.py`, job en
   `resources/interpol_silver_job.yml`): Autoloader detecta ficheros nuevos;
   la detección de cambios la hace el MERGE comparando `entity_id` + `row_hash`.
-  Versión vigente con `valid_to = 9999-12-31`; cambios y desaparecidos se
-  cierran con `valid_to` = último día visto y `closure_reason`.
+  Tabla `dim_interpol`. Versión vigente con `valid_to = 9999-12-31`;
+  la primera versión nace con `valid_from` = 1 de enero del año del aviso
+  (p. ej. Antonio Anglés, 1993); cambios y desaparecidos se cierran con
+  `valid_to` = último día visto y `closure_reason`.
   El snapshot completo diario es imprescindible para detectar desaparecidos.
 
 ## Legal y ética
