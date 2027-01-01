@@ -12,7 +12,7 @@
 # COMMAND ----------
 dbutils.widgets.text("bronze_path", "abfss://interpol@esibex.dfs.core.windows.net/bronze")
 dbutils.widgets.text("silver_table", "main.interpol.dim_interpol")
-dbutils.widgets.text("checkpoint_path", "abfss://interpol@esibex.dfs.core.windows.net/_checkpoints")
+dbutils.widgets.text("checkpoint_path", "/Volumes/main/interpol/checkpoints")
 
 bronze_path = dbutils.widgets.get("bronze_path")
 silver_table = dbutils.widgets.get("silver_table")
