@@ -101,7 +101,7 @@ def main() -> int:
 
     out_dir = Path(os.environ.get("INTERPOL_OUTPUT_DIR", "out"))
     out_dir.mkdir(parents=True, exist_ok=True)
-    local_path = out_dir / f"avisos_{today}.json"
+    local_path = out_dir / f"notices_{today}.json"
     local_path.write_text(payload, encoding="utf-8")
     print(f"Local snapshot: {local_path} ({len(payload)} bytes)")
 
@@ -114,7 +114,7 @@ def main() -> int:
     from azure.storage.blob import BlobServiceClient
 
     container = os.environ.get("AZURE_BRONZE_CONTAINER", "interpol")
-    blob_path = f"bronze/dt={today}/avisos.json"
+    blob_path = f"bronze/dt={today}/notices.json"
     client = BlobServiceClient(
         account_url=f"https://{account}.blob.core.windows.net",
         credential=DefaultAzureCredential(),
