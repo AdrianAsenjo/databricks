@@ -40,7 +40,8 @@ GitHub Actions (cron diario) ──▶ ADLS Gen2 bronze ──▶ Databricks Aut
   Tabla `dim_interpol`. Versión vigente con `valid_to = 9999-12-31`;
   la primera versión nace con `valid_from` = 1 de enero del año del aviso
   (p. ej. Antonio Anglés, 1993); cambios y desaparecidos se cierran con
-  `valid_to` = último día visto y `closure_reason`.
+  `valid_to` = último día visto. Sin `closure_reason`: el cierre se
+  deduce de `valid_to` e `is_current`.
   El snapshot completo diario es imprescindible para detectar desaparecidos.
 
 ## Legal y ética
