@@ -22,7 +22,8 @@ GitHub Actions (cron diario) ──▶ ADLS Gen2 bronze ──▶ Databricks Aut
   `.github/workflows/ingest-interpol.yml` ejecuta
   `src/interpol/extract_interpol.py` a diario.
 - **Código en Git, datos en Azure**: los JSON van al storage account en
-  `bronze/interpol/dt=YYYY-MM-DD/avisos.json`, no al repo.
+  `bronze/interpol/dt=YYYY-MM-DD/avisos.json`, no al repo. Storage account
+  del proyecto: `esibex` (resource group `EN-JA`).
 - **Subida con OIDC federado** GitHub → Azure, sin claves guardadas.
   Configurar en el repo las variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
   `AZURE_SUBSCRIPTION_ID`, `AZURE_STORAGE_ACCOUNT` y opcionalmente
