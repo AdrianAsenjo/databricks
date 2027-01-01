@@ -116,7 +116,7 @@ def main() -> int:
     local_path.write_text(payload, encoding="utf-8")
     print(f"Local snapshot: {local_path} ({len(payload)} bytes)")
 
-    account = os.environ.get("AZURE_STORAGE_ACCOUNT")
+    account = os.environ.get("AZURE_STORAGE_ACCOUNT") or None
     if not account:
         print("AZURE_STORAGE_ACCOUNT not set: skipping ADLS upload.")
         return 0
@@ -124,7 +124,7 @@ def main() -> int:
     from azure.identity import DefaultAzureCredential
     from azure.storage.blob import BlobServiceClient
 
-    container = os.environ.get("AZURE_BRONZE_CONTAINER", "interpol")
+    container = os.environ.get("AZURE_BRONZE_CONTAINER") or "interpol"
     blob_path = f"bronze/dt={today}/notices.json"
     client = BlobServiceClient(
         account_url=f"https://{account}.blob.core.windows.net",
