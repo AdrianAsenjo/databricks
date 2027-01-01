@@ -25,6 +25,14 @@ from pathlib import Path
 
 import requests
 
+try:
+    # Akamai fingerprints the TLS handshake: plain requests gets 403 from
+    # datacenter IPs (Azure, GitHub runners). curl_cffi impersonates a real
+    # Chrome TLS/JA3 fingerprint, which usually passes.
+    from curl_cffi import requests as curl_requests
+except ImportError:  # local runs without curl_cffi fall back to requests
+    curl_requests = None
+
 BASE = "https://ws-public.interpol.int/notices/v1/red"
 FILTERS = [{"arrestWarrantCountryId": "ES"}, {"nationality": "ES"}]
 HEADERS = {
@@ -37,7 +45,7 @@ HEADERS = {
 }
 
 
-def get_json(session: requests.Session, url: str, params: dict | None = None) -> dict:
+def get_json(session, url: str, params: dict | None = None) -> dict:
     for attempt in range(4):
         r = session.get(url, params=params, headers=HEADERS, timeout=30)
         if r.status_code == 200:
@@ -49,7 +57,7 @@ def get_json(session: requests.Session, url: str, params: dict | None = None) ->
     raise RuntimeError("unreachable")
 
 
-def fetch_filter(session: requests.Session, filt: dict) -> list[dict]:
+def fetch_filter(session, filt: dict) -> list[dict]:
     """Page until the total is collected; validate nothing is missing."""
     notices: dict[str, dict] = {}
     page = 1
@@ -71,13 +79,16 @@ def fetch_filter(session: requests.Session, filt: dict) -> list[dict]:
     return list(notices.values())
 
 
-def fetch_detail(session: requests.Session, entity_id: str) -> dict:
+def fetch_detail(session, entity_id: str) -> dict:
     return get_json(session, f"{BASE}/{entity_id.replace('/', '-')}")
 
 
 def main() -> int:
     today = date.today().isoformat()
-    session = requests.Session()
+    if curl_requests is not None:
+        session = curl_requests.Session(impersonate="chrome")
+    else:
+        session = requests.Session()
 
     by_id: dict[str, dict] = {}
     for filt in FILTERS:

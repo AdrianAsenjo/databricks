@@ -32,7 +32,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install requests azure-identity azure-storage-blob
+        run: pip install requests curl_cffi azure-identity azure-storage-blob
 
       # Only when the repo has Azure OIDC access configured
       # (vars AZURE_CLIENT_ID / AZURE_TENANT_ID / AZURE_SUBSCRIPTION_ID
