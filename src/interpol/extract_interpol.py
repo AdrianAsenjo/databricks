@@ -1,16 +1,17 @@
-"""Extractor diario de Red Notices de Interpol filtradas por España.
+"""Daily extractor for Interpol Red Notices filtered by Spain.
 
-Se ejecuta en GitHub Actions (no en Databricks ni ADF: Akamai bloquea las
-IP de Azure con 403). Descarga el snapshot completo de dos filtros
-(arrestWarrantCountryId=ES y nationality=ES), paginando hasta cubrir el
-`total`, deduplica por entity_id, enriquece con el detalle de cada aviso
-y sube el JSON a ADLS Gen2 (bronze) si hay credenciales de Azure.
-Sin credenciales, deja el snapshot como fichero local (artifact del workflow).
+Runs on GitHub Actions (not Databricks or ADF: Akamai blocks Azure IPs
+with 403). Downloads the full snapshot for two filters
+(arrestWarrantCountryId=ES and nationality=ES), paging until the `total`
+is covered, deduplicates by entity_id, enriches each notice with its
+detail and uploads the JSON to ADLS Gen2 (bronze) when Azure credentials
+are available. Without credentials, it leaves the snapshot as a local
+file (workflow artifact).
 
-Variables de entorno:
-  AZURE_STORAGE_ACCOUNT  cuenta de storage (ADLS Gen2)
-  AZURE_BRONZE_CONTAINER contenedor (defecto: interpol)
-  INTERPOL_OUTPUT_DIR    carpeta local de salida (defecto: out)
+Environment variables:
+  AZURE_STORAGE_ACCOUNT  storage account (ADLS Gen2)
+  AZURE_BRONZE_CONTAINER container (default: interpol)
+  INTERPOL_OUTPUT_DIR    local output folder (default: out)
 """
 
 from __future__ import annotations
@@ -49,7 +50,7 @@ def get_json(session: requests.Session, url: str, params: dict | None = None) ->
 
 
 def fetch_filter(session: requests.Session, filt: dict) -> list[dict]:
-    """Pagina hasta recoger el total; valida que no falta ninguno."""
+    """Page until the total is collected; validate nothing is missing."""
     notices: dict[str, dict] = {}
     page = 1
     total = None
@@ -64,8 +65,8 @@ def fetch_filter(session: requests.Session, filt: dict) -> list[dict]:
         page += 1
     if len(notices) != total:
         raise RuntimeError(
-            f"Filtro {filt}: recogidos {len(notices)} de {total}. "
-            "Snapshot incompleto, no se sube nada."
+            f"Filter {filt}: collected {len(notices)} of {total}. "
+            "Incomplete snapshot, uploading nothing."
         )
     return list(notices.values())
 
@@ -82,7 +83,7 @@ def main() -> int:
     for filt in FILTERS:
         for notice in fetch_filter(session, filt):
             by_id.setdefault(notice["entity_id"], notice)
-    print(f"Avisos únicos España (emisor + nacionalidad): {len(by_id)}")
+    print(f"Unique Spain notices (issuer + nationality): {len(by_id)}")
 
     records = []
     for entity_id, notice in sorted(by_id.items()):
@@ -102,11 +103,11 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     local_path = out_dir / f"avisos_{today}.json"
     local_path.write_text(payload, encoding="utf-8")
-    print(f"Snapshot local: {local_path} ({len(payload)} bytes)")
+    print(f"Local snapshot: {local_path} ({len(payload)} bytes)")
 
     account = os.environ.get("AZURE_STORAGE_ACCOUNT")
     if not account:
-        print("AZURE_STORAGE_ACCOUNT no definido: se omite la subida a ADLS.")
+        print("AZURE_STORAGE_ACCOUNT not set: skipping ADLS upload.")
         return 0
 
     from azure.identity import DefaultAzureCredential
@@ -121,7 +122,7 @@ def main() -> int:
     client.get_blob_client(container, blob_path).upload_blob(
         payload.encode("utf-8"), overwrite=True
     )
-    print(f"Subido a ADLS: {container}/{blob_path}")
+    print(f"Uploaded to ADLS: {container}/{blob_path}")
     return 0
 
 
