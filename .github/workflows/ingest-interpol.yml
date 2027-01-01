@@ -1,0 +1,56 @@
+name: Ingest Interpol Red Notices (ES)
+
+# Ingestion lives on GitHub Actions because Akamai blocks (403) Azure
+# IPs: neither Databricks nor ADF with Azure IR can call the API.
+
+on:
+  schedule:
+    - cron: "15 6 * * *" # daily 06:15 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # federated OIDC to Azure, no stored keys
+
+concurrency:
+  group: ingest-interpol
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    env:
+      AZURE_STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+      AZURE_BRONZE_CONTAINER: ${{ vars.AZURE_BRONZE_CONTAINER }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests azure-identity azure-storage-blob
+
+      # Only when the repo has Azure OIDC access configured
+      # (vars AZURE_CLIENT_ID / AZURE_TENANT_ID / AZURE_SUBSCRIPTION_ID
+      # and AZURE_STORAGE_ACCOUNT). Otherwise the snapshot is an artifact.
+      - name: Azure login (OIDC)
+        if: ${{ vars.AZURE_CLIENT_ID != '' }}
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Extract Interpol snapshot
+        run: python src/interpol/extract_interpol.py
+
+      - name: Upload snapshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: interpol-snapshot
+          path: out/
+          retention-days: 30
