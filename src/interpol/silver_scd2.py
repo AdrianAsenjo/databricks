@@ -35,6 +35,7 @@ from pyspark.sql import functions as F
     .load(bronze_path)
     .writeStream.format("delta")
     .option("checkpointLocation", f"{checkpoint_path}/bronze_raw")
+    .option("path", "abfss://interpol@truecrimen.dfs.core.windows.net/tables/bronze_interpol_raw")
     .trigger(availableNow=True)
     .toTable("market_es.interpol.bronze_interpol_raw")
 )
@@ -96,6 +97,7 @@ spark.sql(
         thumbnail_url STRING, row_hash STRING,
         valid_from DATE, valid_to DATE, is_current BOOLEAN
     ) USING DELTA
+    LOCATION 'abfss://interpol@truecrimen.dfs.core.windows.net/tables/dim_interpol'
     """
 )
 
