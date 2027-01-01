@@ -1,11 +1,13 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # Interpol → silver SCD2
-# MAGIC Lee el snapshot diario de bronze con Autoloader (cloudFiles), lo deja en
-# MAGIC staging y aplica el MERGE SCD2 contra silver: versión vigente con
-# MAGIC `valid_to = 9999-12-31`; cambios y desaparecidos se cierran con su fecha.
-# MAGIC Autoloader detecta ficheros nuevos, no cambios: la detección de cambios
-# MAGIC la hace la comparación de `row_hash` en el MERGE.
+# MAGIC # Interpol → silver SCD2 (dim_interpol)
+# MAGIC Reads the daily bronze snapshot with Autoloader (cloudFiles), stages it
+# MAGIC and applies the SCD2 MERGE into silver: current version carries
+# MAGIC `valid_to = 9999-12-31`; changed and disappeared notices are closed
+# MAGIC with their last-seen date. Autoloader detects new files, not changes:
+# MAGIC change detection is the `row_hash` comparison in the MERGE.
+# MAGIC The first version of a notice starts on 1 January of its notice year
+# MAGIC (Interpol only publishes the year); `notice_year` keeps that year.
 
 # COMMAND ----------
 dbutils.widgets.text("bronze_path", "abfss://interpol@esibex.dfs.core.windows.net/bronze")
@@ -19,8 +21,8 @@ checkpoint_path = dbutils.widgets.get("checkpoint_path")
 # COMMAND ----------
 from pyspark.sql import functions as F
 
-# Autoloader: carga incremental de los snapshots JSON de bronze.
-# trigger(availableNow=True) procesa lo pendiente y para (job efímero).
+# Autoloader: incremental load of the bronze JSON snapshots.
+# trigger(availableNow=True) processes what is pending, then stops.
 (
     spark.readStream.format("cloudFiles")
     .option("cloudFiles.format", "json")
@@ -34,7 +36,7 @@ from pyspark.sql import functions as F
 )
 
 # COMMAND ----------
-# Staging = foto más reciente (snapshot completo del último día).
+# Staging = latest picture (full snapshot of the most recent day).
 staging = (
     spark.table("main.interpol.bronze_interpol_raw")
     .orderBy(F.col("snapshot_date").desc())
@@ -77,7 +79,7 @@ staging = staging.withColumn(
 )
 staging.createOrReplaceTempView("staging_hoy")
 snapshot_date = staging.select("snapshot_date").first()[0]
-print(f"Snapshot: {snapshot_date}, avisos en staging: {staging.count()}")
+print(f"Snapshot: {snapshot_date}, notices in staging: {staging.count()}")
 
 # COMMAND ----------
 spark.sql(
@@ -93,7 +95,7 @@ spark.sql(
     """
 )
 
-# 1) Cerrar versiones vigentes que han cambiado o desaparecido.
+# 1) Close current versions that changed or disappeared.
 spark.sql(
     f"""
     MERGE INTO {silver_table} AS s
@@ -108,7 +110,7 @@ spark.sql(
     """
 )
 
-# 2) Insertar altas y nuevas versiones (sin vigente en silver).
+# 2) Insert new notices and new versions (no current row in silver).
 spark.sql(
     f"""
     INSERT INTO {silver_table}
