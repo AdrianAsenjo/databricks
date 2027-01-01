@@ -8,9 +8,9 @@
 # MAGIC la hace la comparación de `row_hash` en el MERGE.
 
 # COMMAND ----------
-dbutils.widgets.text("bronze_path", "abfss://bronze@esibex.dfs.core.windows.net/interpol")
-dbutils.widgets.text("silver_table", "main.interpol.red_notices_scd2")
-dbutils.widgets.text("checkpoint_path", "abfss://bronze@esibex.dfs.core.windows.net/_checkpoints/interpol")
+dbutils.widgets.text("bronze_path", "abfss://interpol@esibex.dfs.core.windows.net/bronze")
+dbutils.widgets.text("silver_table", "main.interpol.dim_interpol")
+dbutils.widgets.text("checkpoint_path", "abfss://interpol@esibex.dfs.core.windows.net/_checkpoints")
 
 bronze_path = dbutils.widgets.get("bronze_path")
 silver_table = dbutils.widgets.get("silver_table")
@@ -30,13 +30,13 @@ from pyspark.sql import functions as F
     .writeStream.format("delta")
     .option("checkpointLocation", f"{checkpoint_path}/bronze_raw")
     .trigger(availableNow=True)
-    .toTable("main.interpol.bronze_raw")
+    .toTable("main.interpol.bronze_interpol_raw")
 )
 
 # COMMAND ----------
 # Staging = foto más reciente (snapshot completo del último día).
 staging = (
-    spark.table("main.interpol.bronze_raw")
+    spark.table("main.interpol.bronze_interpol_raw")
     .orderBy(F.col("snapshot_date").desc())
     .limit(1)
     .select(F.explode("notices").alias("n"), "snapshot_date")
@@ -116,7 +116,10 @@ spark.sql(
     SELECT t.entity_id, t.notice_year, t.forename, t.name, t.date_of_birth,
            t.place_of_birth, t.country_of_birth, t.nationalities, t.sex_id,
            t.charges, t.issuing_countries, t.thumbnail_url, t.row_hash,
-           DATE '{snapshot_date}' AS valid_from,
+           CASE WHEN NOT EXISTS (SELECT 1 FROM {silver_table} h
+                                 WHERE h.entity_id = t.entity_id)
+                THEN MAKE_DATE(t.notice_year, 1, 1)
+                ELSE DATE '{snapshot_date}' END AS valid_from,
            DATE '9999-12-31' AS valid_to,
            true AS is_current, NULL AS closure_reason
     FROM staging_hoy t
